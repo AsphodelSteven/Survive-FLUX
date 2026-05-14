@@ -7,8 +7,9 @@ let lastState = {};
 const el = (id) => document.getElementById(id);
 
 function connectWS() {
-  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-  ws = new WebSocket(`${proto}://${location.host}/ws`);
+const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  // Explicitly point to the Python backend port (8000)
+  ws = new WebSocket(`${proto}://localhost:8000/ws`);
 
   ws.onopen = () => {
     setWsStatus(true);
@@ -137,7 +138,8 @@ function updateCapacitor(cs) {
 
 async function sendOverride(action) {
   try {
-    const res = await fetch('/api/override', {
+    // const res = await fetch('/api/override', {
+    const res = await fetch('http://localhost:8000/api/override', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action }),
@@ -162,7 +164,8 @@ function appendLog(event) {
 
 async function loadRecentEvents() {
   try {
-    const res = await fetch('/api/events?limit=20');
+    // const res = await fetch('/api/events?limit=20');
+    const res = await fetch('http://localhost:8000/api/events?limit=20');
     const events = await res.json();
     if (Array.isArray(events)) {
       events.reverse().forEach(appendLog);
@@ -172,7 +175,8 @@ async function loadRecentEvents() {
 
 async function pollStatus() {
   try {
-    const res = await fetch('/api/status');
+    // const res = await fetch('/api/status');
+    const res = await fetch('http://localhost:8000/api/status');
     if (res.ok) {
       const state = await res.json();
       lastState = state;
