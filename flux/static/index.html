@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>FLUX — Industrial EMS</title>
+<link rel="stylesheet" href="/static/css/flux.css"/>
+</head>
+<body>
+<div id="scanline"></div>
+<div id="vignette"></div>
+
+<header>
+  <div class="header-brand">
+    <svg class="brand-logo" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="16,2 28,10 28,22 16,30 4,22 4,10" stroke="#FFB300" stroke-width="1.5" fill="rgba(255,179,0,0.07)"/>
+      <path d="M16 8 L20 14 L16 12 L20 18 L12 14 L16 16 L12 22" stroke="#FFD740" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div>
+      <div class="brand-name">FLUX</div>
+      <div class="brand-sub">INDUSTRIAL ENERGY MANAGEMENT SYSTEM v1.0</div>
+    </div>
+  </div>
+  <div class="header-meta">
+    <div class="meta-item">
+      <span class="meta-label">NODE</span>
+      <span class="meta-value" id="node-id">flux-01</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">LOCAL TIME</span>
+      <span class="meta-value" id="timestamp">--:--:--</span>
+    </div>
+    <div id="state-badge" class="state-STABLE">STABLE</div>
+  </div>
+</header>
+
+<div id="main">
+
+  <!-- LEFT PANEL: Metrics -->
+  <div id="left-panel">
+
+    <div class="panel-section">
+      <div class="section-title">Power Balance</div>
+      <div class="metric-row"><span class="metric-label">SOLAR IN</span><span class="metric-value ok" id="solar-val">0 W</span></div>
+      <div class="metric-row"><span class="metric-label">WIND IN</span><span class="metric-value ok" id="wind-val">0 W</span></div>
+      <div class="metric-row"><span class="metric-label">LOAD DRAW</span><span class="metric-value" id="load-draw-val">0 W</span></div>
+      <div class="metric-row"><span class="metric-label">NET SURPLUS</span><span class="metric-value" id="surplus-val">+0 W</span></div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-title">Chemical Storage</div>
+      <div class="metric-row"><span class="metric-label">BATTERY SOC</span><span class="metric-value" id="battery-val">50.0%</span></div>
+      <div class="bar-track"><div class="bar-fill bar-green" id="battery-bar" style="width:50%"></div></div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-title">Fluidic Vector</div>
+      <div class="metric-row"><span class="metric-label">TURBINE RPM</span><span class="metric-value" id="rpm-val">0 RPM</span></div>
+      <div class="metric-row"><span class="metric-label">TORQUE</span><span class="metric-value" id="torque-val">0.0 Nm</span></div>
+      <div class="metric-row"><span class="metric-label">HYDRO OUT</span><span class="metric-value ok" id="hydro-power-val">0 W</span></div>
+      <div class="metric-row"><span class="metric-label">RESERVOIR</span><span class="metric-value" id="reservoir-val">0.0%</span></div>
+      <div class="bar-track"><div class="bar-fill bar-blue" id="reservoir-bar" style="width:0%"></div></div>
+      <div class="route-indicator">
+        <div class="route-btn active" id="route-pond">POND</div>
+        <div class="route-btn" id="route-creek">CREEK</div>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-title">Kinetic Vector</div>
+      <div class="metric-row"><span class="metric-label">SLED HEIGHT</span><span class="metric-value" id="sled-val">0.0 m</span></div>
+      <div class="metric-row"><span class="metric-label">APEX %</span><span class="metric-value" id="height-pct-val">0%</span></div>
+      <div class="bar-track"><div class="bar-fill bar-amber" id="height-bar" style="width:0%"></div></div>
+      <div class="metric-row"><span class="metric-label">REGEN OUT</span><span class="metric-value ok" id="regen-val">0 W</span></div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-title">PEA — Mech Reserves</div>
+      <div class="metric-row"><span class="metric-label">TOTAL STORED</span><span class="metric-value" id="pea-total-kwh">0.000 kWh</span></div>
+      <div class="pea-rec" id="pea-rec">Awaiting audit...</div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-title">Load Shed Tier</div>
+      <div class="metric-row"><span class="metric-label">ACTIVE</span><span class="metric-value" id="load-tier-val">TIER 3</span></div>
+      <div class="metric-value" id="load-tier-label" style="font-size:11px;color:var(--text-dim);margin-top:2px">Luxury Loads</div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-title">Atmosphere Forecast</div>
+      <div class="metric-row"><span class="metric-label">TYPE</span><span class="metric-value" id="atm-type">CLEAR</span></div>
+      <div class="metric-row"><span class="metric-label">INTENSITY</span><span class="metric-value" id="atm-intensity">0%</span></div>
+      <div class="metric-row"><span class="metric-label">STABILITY</span><span class="metric-value ok" id="atm-stability">4.0h</span></div>
+    </div>
+
+  </div>
+
+  <!-- CENTER: Animated Flow Diagram -->
+  <div id="center-panel">
+    <div id="diagram-panel">
+      <canvas id="flow-canvas"></canvas>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL: Interlocks + Overrides -->
+  <div id="right-panel">
+
+    <div class="panel-section">
+      <div class="section-title">Cold Start Capacitor</div>
+      <div class="cap-cell-wrap capacitor-display">
+        <div class="cap-cell"></div>
+        <div class="cap-cell"></div>
+        <div class="cap-cell"></div>
+        <div class="cap-cell"></div>
+        <div class="cap-cell"></div>
+        <div class="cap-cell"></div>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-title">System Interlocks</div>
+      <div class="interlock-row"><span class="interlock-label">INTERLOCKS</span><div class="led on-green" id="led-interlocks"></div></div>
+      <div class="interlock-row"><span class="interlock-label">C2 HEARTBEAT</span><div class="led on-green" id="led-c2"></div></div>
+      <div class="interlock-row"><span class="interlock-label">SLUICE GATE</span><div class="led on-green" id="led-sluice"></div></div>
+      <div class="interlock-row"><span class="interlock-label">FUNI BRAKES</span><div class="led on-green" id="led-brakes"></div></div>
+      <div style="margin-top:8px" class="metric-row"><span class="metric-label">HEARTBEAT</span><span class="metric-value" id="heartbeat-age">0s ago</span></div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-title">Sluice Control</div>
+      <div class="override-grid">
+        <div class="ovr-btn" id="btn-sluice-open">OPEN GATE</div>
+        <div class="ovr-btn danger" id="btn-sluice-close">CLOSE GATE</div>
+        <div class="ovr-btn" id="btn-route-pond">→ POND</div>
+        <div class="ovr-btn" id="btn-route-creek">→ CREEK</div>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-title">Funicular Control</div>
+      <div class="override-grid">
+        <div class="ovr-btn" id="btn-ascend">▲ ASCEND</div>
+        <div class="ovr-btn" id="btn-descend">▼ DESCEND</div>
+        <div class="ovr-btn danger" id="btn-brake-engage">BRAKES ON</div>
+        <div class="ovr-btn" id="btn-brake-release">BRAKES OFF</div>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-title">System Control</div>
+      <div class="override-grid">
+        <div class="ovr-btn" id="btn-maintenance-on">MAINT ON</div>
+        <div class="ovr-btn" id="btn-maintenance-off">MAINT OFF</div>
+        <div class="ovr-btn" id="btn-heartbeat">PULSE C2</div>
+        <div class="ovr-btn" style="grid-column:span 1"></div>
+      </div>
+    </div>
+
+    <div class="panel-section" style="flex:1">
+      <div class="section-title">Live Event Feed</div>
+      <div id="event-log" style="max-height:200px;overflow-y:auto"></div>
+    </div>
+
+  </div>
+</div>
+
+<footer id="footer">
+  <div class="footer-status">
+    <div id="ws-status">
+      <div class="ws-dot" id="ws-dot"></div>
+      <span id="ws-label">CONNECTING</span>
+    </div>
+    <span>FLUX EMS · Branch Node · Offline-First</span>
+    <span>ARM64 · Trunk-Branch-Leaf LAN</span>
+  </div>
+  <div style="font-family:var(--font-mono);font-size:9px;color:var(--text-dim)">
+    TRIPLE-PILLAR: FLUIDIC · KINETIC · PEA
+  </div>
+</footer>
+
+<script type="module" src="/static/js/flux.js"></script>
+</body>
+</html>
